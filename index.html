@@ -37,7 +37,7 @@ footer{border-top:1px solid #80683c66;border-bottom:0;font-size:11px;color:#aab2
 .hero-cell{border:0;border-radius:0;padding:0;aspect-ratio:1;display:grid;place-items:center;font-size:clamp(22px,5vw,48px);position:relative;text-shadow:0 3px 5px #000;min-width:0}
 .hero-cell.light{background:#b6a27a}.hero-cell.dark{background:#354052}
 .hero-cell.move::after{content:"";position:absolute;width:24%;height:24%;border-radius:50%;background:#7be6d6aa;box-shadow:0 0 12px #7be6d6}
-.hero-cell.target{outline:3px solid #f1c66b;outline-offset:-4px}
+.hero-cell.target{outline:3px solid #f1c66b;outline-offset:-4px}.hero-cell.ally-piece{color:#f5e4bd;text-shadow:0 3px 0 #71532a,0 6px 12px #000,0 0 16px #8bdcff}.hero-cell.enemy-piece{color:#ffb0b7;text-shadow:0 3px 0 #682b3b,0 6px 12px #000,0 0 16px #ff5368}.hero-cell{background-image:linear-gradient(145deg,#ffffff22,transparent 48%,#0004);box-shadow:inset 0 2px 5px #fff2,inset 0 -5px 10px #0004;transform-style:preserve-3d}
 .hero-panel{background:#101827eF;border:1px solid #967747;border-radius:13px;padding:13px;display:flex;flex-direction:column;gap:10px}
 .hero-panel h2{color:#e8c77d;margin:0}.hero-note{font-size:12px;color:#b9c5d7;line-height:1.8}
 .hero-stats{display:flex;gap:8px;flex-wrap:wrap}.hero-stat{background:#202b40;border:1px solid #586783;border-radius:8px;padding:6px 9px;font-size:12px}
@@ -94,7 +94,7 @@ footer{border-top:1px solid #80683c66;border-bottom:0;font-size:11px;color:#aab2
    <div id="heroStatus" class="hero-note" style="padding:9px">سربازت را انتخاب کن و حرکت بده.</div>
   </section>
   <aside class="hero-panel">
-   <h2>فروشگاه نیروها</h2><div class="hero-note">با پیروزی سکه می‌گیری. نیروهای تازه قوانین حرکتی و توانایی‌های مخصوص خودشان را دارند. هر نبرد فقط با یک قهرمان در هر طرف انجام می‌شود.</div>
+   <h2>فروشگاه نیروها</h2><div class="hero-note">نبرد آزاد گروهی؛ نیروهای چندگانه، جان و آسیب، موج‌های دشمن و پاداش ارتش‌سازی. تمام دشمنان را از میدان بیرون کن.</div>
    <div id="heroShop" class="hero-shop"></div>
    <h2>قهرمان انتخاب‌شده</h2><div id="heroUnit" class="hero-note">سرباز ساده ♙</div>
    <button id="heroNext" class="wide" disabled>نبرد بعدی</button>
@@ -117,42 +117,55 @@ const heroCatalog={
  guard:{name:'نگهبان سپردار',glyph:'🛡️',cost:35,hp:2,power:1.2,kind:'guard',desc:'یک خانه در هر جهت؛ دو جان دارد'},
  mage:{name:'جادوگر آذرخش',glyph:'🧙',cost:75,hp:1,power:2,kind:'mage',desc:'تا دو خانه در هر جهت؛ شلیک جادویی'},
  golem:{name:'گولم سنگی',glyph:'🗿',cost:110,hp:3,power:2.4,kind:'golem',desc:'یک خانه در هر جهت؛ سه جان'},
- dragon:{name:'اژدهای کوچک',glyph:'🐉',cost:180,hp:2,power:3.2,kind:'dragon',desc:'پرش اسبی یا حرکت دو خانه مستقیم'}
+ dragon:{name:'اژدهای کوچک',glyph:'🐉',cost:180,hp:3,power:3.2,kind:'dragon',desc:'پرش اژدهایی و حمله جهشی'},
+ ranger:{name:'کماندار سایه',glyph:'🏹',cost:95,hp:2,power:2.1,kind:'ranger',desc:'حمله دوربرد تا سه خانه در خط مستقیم'},
+ assassin:{name:'سایه‌رو',glyph:'🗡️',cost:145,hp:2,power:2.8,kind:'assassin',desc:'حرکت سریع اسبی و ضربه سنگین'},
+ phoenix:{name:'ققنوس آتشین',glyph:'🔥',cost:260,hp:4,power:3.8,kind:'phoenix',desc:'پرواز مورب و انفجار آتشین'},
+ knight:{name:'شوالیه نور',glyph:'⚔️',cost:125,hp:3,power:2.5,kind:'knight',desc:'حرکت اسبی و ضربه نزدیک'},
+ titan:{name:'تایتان باستانی',glyph:'🗿',cost:320,hp:6,power:4.5,kind:'titan',desc:'غول سنگی با جان و قدرت بسیار زیاد'}
 };
 let hero={coins:0,round:1,owned:['pawn'],unit:'pawn',board:[],selected:-1,moves:[],turn:'w',over:false,won:false,enemy:'guard',enemyHp:2,playerHp:1};
 const heroEl=id=>document.getElementById(id);
 function heroStart(){
- hero.board=Array(64).fill(null);hero.board[52]={side:'w',type:hero.unit};hero.enemy=hero.round<3?'guard':hero.round<6?'mage':'golem';
- hero.enemyHp=heroCatalog[hero.enemy].hp;hero.playerHp=heroCatalog[hero.unit].hp;
- hero.board[12]={side:'b',type:hero.enemy};hero.turn='w';hero.over=false;hero.won=false;hero.selected=-1;hero.moves=[];
- heroEl('heroNext').disabled=true;heroEl('heroStatus').textContent='مرحله '+hero.round+'؛ دشمن '+heroCatalog[hero.enemy].name+' را شکست بده.';
+ hero.board=Array(64).fill(null);
+ const ally=[{i:49,t:'pawn'},{i:51,t:'guard'},{i:52,t:hero.unit},{i:54,t:'ranger'}];
+ const enemyTypes=hero.round<3?['guard','pawn','pawn','ranger']:hero.round<6?['mage','guard','assassin','pawn']:['titan','dragon','mage','ranger','guard'];
+ const enemyCols=[1,3,4,6,2];
+ ally.forEach(x=>hero.board[x.i]={side:'w',type:x.t,hp:heroCatalog[x.t].hp});
+ enemyTypes.forEach((t,n)=>hero.board[8+enemyCols[n]]={side:'b',type:t,hp:heroCatalog[t].hp});
+ hero.enemy=enemyTypes[0];hero.enemyHp=heroCatalog[hero.enemy].hp;hero.playerHp=heroCatalog[hero.unit].hp;
+ hero.turn='w';hero.over=false;hero.won=false;hero.selected=-1;hero.moves=[];
+ heroEl('heroNext').disabled=true;
+ heroEl('heroStatus').textContent='موجۀ '+hero.round+'؛ تمام نیروهای دشمن را شکست بده. نیروهای پشتیبان هم در میدان هستند.';
  heroRender();
 }
 function heroSave(){try{localStorage.setItem('wizard-hero-arena',JSON.stringify({coins:hero.coins,round:hero.round,owned:hero.owned,unit:hero.unit}))}catch(e){}}
 function heroLoad(){try{const d=JSON.parse(localStorage.getItem('wizard-hero-arena')||'null');if(d){hero.coins=d.coins||0;hero.round=d.round||1;hero.owned=Array.isArray(d.owned)?d.owned:['pawn'];hero.unit=heroCatalog[d.unit]?d.unit:'pawn'}}catch(e){}}
 function heroIndex(r,c){return r*8+c}
 function heroMoves(i){
- const p=hero.board[i];if(!p)return[];const r=i>>3,c=i&7,out=[];
- const add=(rr,cc,attackOnly=false)=>{if(rr<0||rr>7||cc<0||cc>7)return;const j=heroIndex(rr,cc),q=hero.board[j];if(q?.side===p.side)return;if(attackOnly&&!q)return;if(!attackOnly&&q&&q.side===p.side)return;out.push(j)};
+ const p=hero.board[i];if(!p)return[];const r=i>>3,c=i&7,out=[],side=p.side;
+ const add=(rr,cc,attackOnly=false)=>{if(rr<0||rr>7||cc<0||cc>7)return;const j=heroIndex(rr,cc),q=hero.board[j];if(q?.side===side)return;if(attackOnly&&!q)return;out.push(j)};
  const dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
- if(p.type==='pawn'){const d=p.side==='w'?-1:1;if(!hero.board[heroIndex(r+d,c)])add(r+d,c);add(r+d,c-1,true);add(r+d,c+1,true)}
- else if(p.type==='dragon'){for(const [dr,dc] of [[-2,0],[2,0],[0,-2],[0,2],[-1,-2],[-1,2],[1,-2],[1,2],[-2,-1],[-2,1],[2,-1],[2,1]])add(r+dr,c+dc)}
+ if(p.type==='pawn'){const d=side==='w'?-1:1;if(!hero.board[heroIndex(r+d,c)])add(r+d,c);add(r+d,c-1,true);add(r+d,c+1,true)}
+ else if(['dragon','knight','assassin'].includes(p.type)){const jumps=p.type==='dragon'?[[ -2,0],[2,0],[0,-2],[0,2],[-1,-2],[-1,2],[1,-2],[1,2],[-2,-1],[-2,1],[2,-1],[2,1]]:[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];for(const [dr,dc] of jumps)add(r+dr,c+dc)}
  else{
-  const range=p.type==='mage'?2:1;
-  for(const [dr,dc] of dirs)for(let n=1;n<=range;n++){const rr=r+dr*n,cc=c+dc*n;if(rr<0||rr>7||cc<0||cc>7)break;const j=heroIndex(rr,cc);if(hero.board[j]?.side===p.side)break;add(rr,cc);if(hero.board[j])break}
+  const range=['mage','ranger','phoenix'].includes(p.type)?(p.type==='ranger'?3:2):1;
+  const allowed=p.type==='phoenix'?dirs.filter(([dr,dc])=>dr!==0&&dc!==0):p.type==='ranger'?dirs.filter(([dr,dc])=>dr===0||dc===0):dirs;
+  for(const [dr,dc] of allowed)for(let n=1;n<=range;n++){const rr=r+dr*n,cc=c+dc*n;if(rr<0||rr>7||cc<0||cc>7)break;const j=heroIndex(rr,cc);if(hero.board[j]?.side===side)break;add(rr,cc);if(hero.board[j])break}
  }
  return [...new Set(out)];
 }
 function heroRender(){
  const board=heroEl('heroBoard');board.innerHTML='';
- for(let i=0;i<64;i++){const b=document.createElement('button');b.className='hero-cell '+(((i>>3)+(i&7))%2?'dark':'light');if(hero.moves.includes(i))b.classList.add('move');if(hero.selected===i)b.classList.add('target');const p=hero.board[i];b.textContent=p?heroCatalog[p.type].glyph:'';b.title=p?heroCatalog[p.type].name:'';b.onclick=()=>heroClick(i);board.appendChild(b)}
- heroEl('heroRound').textContent='مرحله '+hero.round;heroEl('heroCoins').textContent='🪙 '+hero.coins+' سکه';heroEl('heroTurn').textContent=hero.over?'پایان نبرد':hero.turn==='w'?'نوبت شما':'نوبت دشمن';
- heroEl('heroUnit').textContent=heroCatalog[hero.unit].glyph+' '+heroCatalog[hero.unit].name+' · جان: '+hero.playerHp+'/'+heroCatalog[hero.unit].hp;
+ for(let i=0;i<64;i++){const b=document.createElement('button');b.className='hero-cell '+(((i>>3)+(i&7))%2?'dark':'light');if(hero.moves.includes(i))b.classList.add('move');if(hero.selected===i)b.classList.add('target');const p=hero.board[i];if(p){b.textContent=heroCatalog[p.type].glyph;b.classList.add(p.side==='w'?'ally-piece':'enemy-piece');b.title=heroCatalog[p.type].name+' · جان '+p.hp+'/'+heroCatalog[p.type].hp}else b.textContent='';b.onclick=()=>heroClick(i);board.appendChild(b)}
+ const allies=hero.board.filter(p=>p?.side==='w').length,enemies=hero.board.filter(p=>p?.side==='b').length;
+ heroEl('heroRound').textContent='موجۀ '+hero.round;heroEl('heroCoins').textContent='🪙 '+hero.coins+' سکه';heroEl('heroTurn').textContent=hero.over?'پایان نبرد':hero.turn==='w'?'نوبت شما':'نوبت دشمن';
+ heroEl('heroUnit').textContent='نیروهای شما: '+allies+' · دشمنان باقی‌مانده: '+enemies+' · قهرمان: '+heroCatalog[hero.unit].name;
  heroShopRender();
 }
 function heroShopRender(){
  const shop=heroEl('heroShop');shop.innerHTML='';
- for(const [id,u] of Object.entries(heroCatalog)){const row=document.createElement('div');row.className='hero-item';const info=document.createElement('div');info.innerHTML='<b>'+u.glyph+' '+u.name+'</b><small>'+u.desc+'</small><small>جان '+u.hp+' · قدرت '+u.power+'</small>';const btn=document.createElement('button');btn.textContent=hero.owned.includes(id)?(hero.unit===id?'انتخاب شده':'انتخاب'):('🪙 '+u.cost);btn.disabled=hero.owned.includes(id)?hero.unit===id:hero.coins<u.cost;btn.onclick=()=>{if(hero.owned.includes(id)){hero.unit=id;heroStart();heroSave()}else if(hero.coins>=u.cost){hero.coins-=u.cost;hero.owned.push(id);hero.unit=id;heroStart();heroSave();heroEl('heroStatus').textContent='قهرمان جدید خریداری شد: '+u.name};heroRender()};row.append(info,btn);shop.appendChild(row)}
+ for(const [id,u] of Object.entries(heroCatalog)){const row=document.createElement('div');row.className='hero-item';const info=document.createElement('div');info.innerHTML='<b>'+u.glyph+' '+u.name+'</b><small>'+u.desc+'</small><small>جان '+u.hp+' · قدرت '+u.power+'</small>';const btn=document.createElement('button');btn.textContent=hero.owned.includes(id)?(hero.unit===id?'قهرمان اصلی':'انتخاب قهرمان'):('🪙 '+u.cost);btn.disabled=hero.owned.includes(id)?hero.unit===id:hero.coins<u.cost;btn.onclick=()=>{if(hero.owned.includes(id)){hero.unit=id;heroStart();heroSave()}else if(hero.coins>=u.cost){hero.coins-=u.cost;hero.owned.push(id);hero.unit=id;heroStart();heroSave();heroEl('heroStatus').textContent='نیروی تازه آزاد شد: '+u.name};heroRender()};row.append(info,btn);shop.appendChild(row)}
 }
 function heroClick(i){
  if(hero.over||hero.turn!=='w')return;
@@ -160,20 +173,32 @@ function heroClick(i){
  if(hero.board[i]?.side==='w'){hero.selected=i;hero.moves=heroMoves(i);heroRender()}
 }
 function heroDoMove(from,to){
- const target=hero.board[to];hero.board[to]=hero.board[from];hero.board[from]=null;hero.selected=-1;hero.moves=[];
- if(target){if(target.side==='b'){hero.over=true;hero.won=true;const reward=25+hero.round*8;hero.coins+=reward;heroEl('heroStatus').textContent='پیروزی! '+reward+' سکه دریافت کردی. می‌توانی نیروی قوی‌تری بخری.';heroEl('heroNext').disabled=false;heroSave();heroRender();return}}
- hero.turn='b';heroRender();setTimeout(heroEnemyTurn,500);
+ const attacker=hero.board[from],target=hero.board[to];if(!attacker)return;
+ if(target){const damage=heroCatalog[attacker.type].power;target.hp-=damage;heroEl('heroStatus').textContent=heroCatalog[attacker.type].name+' به '+heroCatalog[target.type].name+' '+damage+' آسیب زد!';
+  if(target.hp<=0){hero.board[to]=attacker;hero.board[from]=null;heroEl('heroStatus').textContent='ضربه نهایی! '+heroCatalog[target.type].name+' نابود شد.'}
+ }else{hero.board[to]=attacker;hero.board[from]=null}
+ hero.selected=-1;hero.moves=[];
+ if(!hero.board.some(p=>p?.side==='b')){heroFinish(true);return}
+ hero.turn='b';heroRender();setTimeout(heroEnemyTurn,520);
 }
 function heroEnemyTurn(){
- if(hero.over)return;const i=hero.board.findIndex(p=>p?.side==='b'),p=hero.board[i];if(!p)return;
- const candidates=heroMoves(i);if(!candidates.length){heroFinish(false);return}
- const player=hero.board.findIndex(x=>x?.side==='w');
- candidates.sort((a,b)=>{const score=x=>(x===player?100:0)-Math.abs((x>>3)-(player>>3))*2-Math.abs((x&7)-(player&7));return score(b)-score(a)});
- const dest=candidates[0],victim=hero.board[dest];hero.board[dest]=p;hero.board[i]=null;
- if(victim?.side==='w'){heroFinish(false);return}
- hero.turn='w';heroEl('heroStatus').textContent='دشمن حرکت کرد؛ نوبت توست.';heroRender();
+ if(hero.over)return;const units=hero.board.map((p,i)=>p?.side==='b'?i:-1).filter(i=>i>=0);if(!units.length){heroFinish(true);return}
+ let best=null,bestScore=-Infinity;
+ for(const i of units){for(const dest of heroMoves(i)){const target=hero.board[dest],score=(target?.side==='w'?100+heroCatalog[hero.board[i].type].power*10:0)-Math.abs((dest>>3)-6)*2+Math.random()*3;if(score>bestScore){bestScore=score;best={i,dest}}}}
+ if(!best){heroFinish(false);return}
+ const p=hero.board[best.i],victim=hero.board[best.dest];
+ if(victim){victim.hp-=heroCatalog[p.type].power;if(victim.hp<=0)hero.board[best.dest]=p}
+ else{hero.board[best.dest]=p}
+ if(hero.board[best.dest]===p)hero.board[best.i]=null;
+ if(!hero.board.some(x=>x?.side==='w')){heroFinish(false);return}
+ hero.turn='w';heroEl('heroStatus').textContent=victim?'دشمن حمله کرد! نیروهایت را جابه‌جا کن.':'دشمن آرایش خود را تغییر داد؛ نوبت توست.';heroRender();
 }
-function heroFinish(win){hero.over=true;hero.won=win;heroEl('heroNext').disabled=!win;heroEl('heroStatus').textContent=win?'پیروزی!':'شکست خوردی؛ مرحله را دوباره امتحان کن. سکه‌هایت محفوظ است.';if(win){const reward=25+hero.round*8;hero.coins+=reward;heroSave()}heroRender()}
+function heroFinish(win){
+ if(hero.over)return;hero.over=true;hero.won=win;heroEl('heroNext').disabled=!win;
+ if(win){const reward=40+hero.round*12;hero.coins+=reward;heroEl('heroStatus').textContent='پیروزی باشکوه! تمام دشمنان موج '+hero.round+' شکست خوردند؛ '+reward+' سکه پاداش گرفتی.';heroSave()}
+ else heroEl('heroStatus').textContent='شکست در میدان؛ نیروهایت را ارتقا بده و دوباره تلاش کن. سکه‌ها حفظ می‌شوند.';
+ heroRender();
+}
 heroEl('heroNext').onclick=()=>{if(!hero.won)return;hero.round++;heroSave();heroStart()};
 heroEl('heroReset').onclick=()=>{if(confirm('تمام پیشرفت حالت قهرمانان پاک شود؟')){hero.coins=0;hero.round=1;hero.owned=['pawn'];hero.unit='pawn';heroSave();heroStart()}};
 function closeMenu(){heroEl('side').classList.remove('open');heroEl('menuShade').classList.remove('open')}
@@ -222,9 +247,15 @@ function buildBoard(){
 }
 function makePiece(type,color){
  const g=new THREE.Group(),base=color==='w'?whiteMat:blackMat,accent=color==='w'?gold:mat('#9e5266',.7,.25);
- addMesh(g,new THREE.CylinderGeometry(.28,.34,.12,32),accent,0,.1,0);
- addMesh(g,new THREE.CylinderGeometry(.2,.26,.18,24),base,0,.24,0);
- addMesh(g,new THREE.CylinderGeometry(.13,.19,.3,24),base,0,.47,0);
+ addMesh(g,new THREE.CylinderGeometry(.34,.38,.14,48),accent,0,.1,0);
+ addMesh(g,new THREE.TorusGeometry(.29,.035,10,40),gold,0,.18,0,Math.PI/2,0);
+ addMesh(g,new THREE.CylinderGeometry(.22,.28,.2,32),base,0,.25,0);
+ addMesh(g,new THREE.TorusGeometry(.205,.025,8,32),accent,0,.35,0,Math.PI/2,0);
+ addMesh(g,new THREE.CylinderGeometry(.14,.2,.34,32),base,0,.51,0);
+ addMesh(g,new THREE.TorusGeometry(.15,.022,8,28),accent,0,.68,0,Math.PI/2,0);
+ // engraved-looking armor studs and luminous faction crest
+ for(let i=0;i<8;i++){const a=i*Math.PI/4;addMesh(g,new THREE.SphereGeometry(.035,12,10),gold,Math.cos(a)*.29,.17,Math.sin(a)*.29)}
+ const crest=addMesh(g,new THREE.OctahedronGeometry(.075,1),color==='w'?glowBlue:glowRed,0,.72,0);crest.scale.set(.8,1.35,.8);
  if(type==='p'){addMesh(g,new THREE.SphereGeometry(.16,20,16),base,0,.76,0);addMesh(g,new THREE.ConeGeometry(.12,.22,16),accent,0,.96,0)}
  if(type==='r'){addMesh(g,new THREE.CylinderGeometry(.22,.2,.48,20),base,0,.82,0);addMesh(g,new THREE.CylinderGeometry(.29,.29,.12,20),accent,0,1.12,0);for(let i=0;i<8;i++){let a=i*Math.PI/4;addMesh(g,new THREE.BoxGeometry(.12,.18,.13),base,Math.cos(a)*.22,1.25,Math.sin(a)*.22)}}
  if(type==='n'){addMesh(g,new THREE.CylinderGeometry(.13,.19,.42,18),base,0,.78,0,1,1,1);const head=addMesh(g,new THREE.SphereGeometry(.22,20,16),base,0,1.12,-.05, .85,1.2,.72);head.rotation.x=-.35;addMesh(g,new THREE.ConeGeometry(.13,.3,12),accent,0,1.34,-.16,.8,1,.8);addMesh(g,new THREE.SphereGeometry(.035),gold,.12,1.16,-.22)}
@@ -240,14 +271,15 @@ function rebuildPieces(){
 function syncHighlights(){for(const [sq,m] of squares){m.material.emissive.setHex(0x000000);m.material.emissiveIntensity=0;if(sq===selected){m.material.emissive.set('#d6a83f');m.material.emissiveIntensity=.65}else if(legal.some(x=>x.to===sq)){m.material.emissive.set('#4bb9c7');m.material.emissiveIntensity=.55}}}
 async function initScene(){
  scene=new THREE.Scene();scene.background=new THREE.Color('#090d18');scene.fog=new THREE.Fog('#090d18',15,32);
- camera=new THREE.PerspectiveCamera(42,1,.1,100);camera.position.set(0,10,11);
+ camera=new THREE.PerspectiveCamera(38,1,.1,120);camera.position.set(0,11.5,12.5);
  // Prefer WebGPU for its modern rendering pipeline; fall back safely to WebGL.
  let engineName='WebGL · حالت سازگار';
  try{
    const {WebGPURenderer}=await import('three/webgpu');
    const gpuRenderer=new WebGPURenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
-   gpuRenderer.setPixelRatio(Math.min(devicePixelRatio,2));
-   gpuRenderer.toneMapping=THREE.ACESFilmicToneMapping;gpuRenderer.toneMappingExposure=1.15;
+   gpuRenderer.setPixelRatio(Math.min(devicePixelRatio,2.25));
+   gpuRenderer.toneMapping=THREE.ACESFilmicToneMapping;gpuRenderer.toneMappingExposure=1.32;
+   gpuRenderer.shadowMap.enabled=true;gpuRenderer.shadowMap.type=THREE.PCFSoftShadowMap;
    await Promise.race([
      gpuRenderer.init(),
      new Promise((_,reject)=>setTimeout(()=>reject(new Error('WebGPU initialization timeout')),8000))
@@ -257,13 +289,13 @@ async function initScene(){
    console.warn('WebGPU unavailable; switching to WebGL:',gpuError);
    try{renderer?.dispose?.()}catch(e){}
    renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
-   renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+   renderer.setPixelRatio(Math.min(devicePixelRatio,2.25));
    if(renderer.shadowMap){renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap}
-   renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+   renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.32;
  }
  controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.target.set(0,.1,0);controls.minDistance=7;controls.maxDistance=19;controls.maxPolarAngle=Math.PI*.48;
- const hemi=new THREE.HemisphereLight('#a9c7ef','#21172b',2.1);scene.add(hemi);arenaLights.push(hemi);const key=new THREE.DirectionalLight('#ffe3b0',3.3);key.position.set(-5,10,6);key.castShadow=true;key.shadow.mapSize.set(2048,2048);scene.add(key);arenaLights.push(key);
- const rim=new THREE.PointLight('#4b9dff',38,18);rim.position.set(4,4,-4);scene.add(rim);arenaLights.push(rim);const red=new THREE.PointLight('#e65b70',24,15);red.position.set(-4,3,4);scene.add(red);arenaLights.push(red);
+ const hemi=new THREE.HemisphereLight('#a9c7ef','#21172b',2.1);scene.add(hemi);arenaLights.push(hemi);const key=new THREE.DirectionalLight('#ffe3b0',3.3);key.position.set(-5,10,6);key.castShadow=true;key.shadow.mapSize.set(3072,3072);key.shadow.camera.left=-9;key.shadow.camera.right=9;key.shadow.camera.top=9;key.shadow.camera.bottom=-9;key.shadow.bias=-.00018;scene.add(key);arenaLights.push(key);
+ const rim=new THREE.PointLight('#4b9dff',55,22,1.5);rim.position.set(4,5,-4);scene.add(rim);arenaLights.push(rim);const red=new THREE.PointLight('#e65b70',38,19,1.5);red.position.set(-4,4,4);scene.add(red);arenaLights.push(red);const fill=new THREE.DirectionalLight('#a9d8ff',1.25);fill.position.set(6,7,5);scene.add(fill);arenaLights.push(fill);
  // gothic pillars and arch-like silhouettes
  for(let i=0;i<8;i++){const x=i%4*3.4-5.1,z=i<4?-6.1:6.1;addMesh(scene,new THREE.CylinderGeometry(.22,.32,7,8),dark,x,3.2,z);addMesh(scene,new THREE.ConeGeometry(.42,.9,8),gold,x,7.15,z)}
  boardGroup=new THREE.Group();pieceGroup=new THREE.Group();fxGroup=new THREE.Group();scene.add(boardGroup,pieceGroup,fxGroup);buildBoard();rebuildPieces();
@@ -420,7 +452,7 @@ $('music').onclick=()=>{musicOn=!musicOn;$('music').textContent='موسیقی: '
 $('arena').onchange=e=>setArena(e.target.value);
 $('aiToggle').onclick=()=>{aiEnabled=!aiEnabled;$('aiToggle').textContent='بازی با هوش مصنوعی: '+(aiEnabled?'روشن':'خاموش');if(aiEnabled&&game.turn()==='b')runAI()};
 $('save').onclick=saveGame;$('load').onclick=loadGame;
-$('quality').onchange=e=>{renderer.setPixelRatio(Math.min(devicePixelRatio*Number(e.target.value),2.5));renderer.setSize(stage.clientWidth,stage.clientHeight,false)};
+$('quality').onchange=e=>{renderer.setPixelRatio(Math.min(devicePixelRatio*Number(e.target.value),3));renderer.setSize(stage.clientWidth,stage.clientHeight,false)};
 initScene().then(()=>{
  setArena('gothic');updateUI();
  $('engine').textContent=renderer.isWebGPURenderer?'WebGPU فعال':'WebGL · حالت سازگار';
