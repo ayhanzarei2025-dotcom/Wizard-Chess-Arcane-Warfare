@@ -33,7 +33,7 @@ footer{border-top:1px solid #80683c66;border-bottom:0;font-size:11px;color:#aab2
 #heroMode.active{display:block}
 .hero-wrap{max-width:1050px;margin:auto;display:grid;grid-template-columns:minmax(280px,1fr) 300px;gap:14px}
 .hero-head{display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:1050px;margin:0 auto 12px}
-.hero-board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border:4px solid #a9874e;border-radius:9px;overflow:hidden;box-shadow:0 12px 40px #000b}
+#hero3dViewport{width:100%;aspect-ratio:1;max-height:72vh;min-height:280px;border:3px solid #b18b50;border-radius:13px;overflow:hidden;background:radial-gradient(ellipse,#28354a,#080d18 72%);box-shadow:0 18px 55px #000d;touch-action:none}#hero3dViewport canvas{width:100%;height:100%;display:block;touch-action:none}
 .hero-cell{border:0;border-radius:0;padding:0;aspect-ratio:1;display:grid;place-items:center;font-size:clamp(22px,5vw,48px);position:relative;text-shadow:0 3px 5px #000;min-width:0}
 .hero-cell.light{background:#b6a27a}.hero-cell.dark{background:#354052}
 .hero-cell.move::after{content:"";position:absolute;width:24%;height:24%;border-radius:50%;background:#7be6d6aa;box-shadow:0 0 12px #7be6d6}
@@ -53,7 +53,7 @@ footer{border-top:1px solid #80683c66;border-bottom:0;font-size:11px;color:#aab2
 .intro-sub{font-size:13px;color:#bdc8da;margin-bottom:24px}
 #startGame{min-width:190px;font-size:16px;padding:13px 22px;background:linear-gradient(#8d6a35,#4e371d);border-color:#e4bd70}
 #bootStatus{font-size:12px;color:#aab8ca;margin-top:14px;min-height:20px}
-@media(max-width:760px){#heroMode{padding:8px}.hero-wrap{grid-template-columns:1fr;gap:8px}.hero-panel{padding:9px}.hero-board{max-width:min(94vw,560px);margin:auto}.hero-head{margin-bottom:8px}}
+@media(max-width:760px){#heroMode{padding:8px}.hero-wrap{grid-template-columns:1fr;gap:8px}.hero-panel{padding:9px}#hero3dViewport{max-width:min(94vw,560px);margin:auto;min-height:0}.hero-head{margin-bottom:8px}}
 
 </style>
 </head>
@@ -90,7 +90,7 @@ footer{border-top:1px solid #80683c66;border-bottom:0;font-size:11px;color:#aab2
  <div class="hero-wrap">
   <section>
    <div class="hero-stats"><span class="hero-stat" id="heroRound">مرحله ۱</span><span class="hero-stat" id="heroCoins">🪙 ۰ سکه</span><span class="hero-stat" id="heroTurn">نوبت شما</span></div>
-   <div id="heroBoard" class="hero-board" aria-label="صفحه نبرد قهرمانان"></div>
+   <div id="hero3dViewport" aria-label="میدان سه‌بعدی نبرد قهرمانان"></div>
    <div id="heroStatus" class="hero-note" style="padding:9px">سربازت را انتخاب کن و حرکت بده.</div>
   </section>
   <aside class="hero-panel">
@@ -156,8 +156,7 @@ function heroMoves(i){
  return [...new Set(out)];
 }
 function heroRender(){
- const board=heroEl('heroBoard');board.innerHTML='';
- for(let i=0;i<64;i++){const b=document.createElement('button');b.className='hero-cell '+(((i>>3)+(i&7))%2?'dark':'light');if(hero.moves.includes(i))b.classList.add('move');if(hero.selected===i)b.classList.add('target');const p=hero.board[i];if(p){b.textContent=heroCatalog[p.type].glyph;b.classList.add(p.side==='w'?'ally-piece':'enemy-piece');b.title=heroCatalog[p.type].name+' · جان '+p.hp+'/'+heroCatalog[p.type].hp}else b.textContent='';b.onclick=()=>heroClick(i);board.appendChild(b)}
+ if(hero3DGroup)syncHero3D();
  const allies=hero.board.filter(p=>p?.side==='w').length,enemies=hero.board.filter(p=>p?.side==='b').length;
  heroEl('heroRound').textContent='موجۀ '+hero.round;heroEl('heroCoins').textContent='🪙 '+hero.coins+' سکه';heroEl('heroTurn').textContent=hero.over?'پایان نبرد':hero.turn==='w'?'نوبت شما':'نوبت دشمن';
  heroEl('heroUnit').textContent='نیروهای شما: '+allies+' · دشمنان باقی‌مانده: '+enemies+' · قهرمان: '+heroCatalog[hero.unit].name;
@@ -204,14 +203,16 @@ heroEl('heroReset').onclick=()=>{if(confirm('تمام پیشرفت حالت قه
 function closeMenu(){heroEl('side').classList.remove('open');heroEl('menuShade').classList.remove('open')}
 function openMenu(){heroEl('side').classList.add('open');heroEl('menuShade').classList.add('open')}
 heroEl('menuToggle').onclick=openMenu;heroEl('menuClose').onclick=closeMenu;heroEl('menuShade').onclick=closeMenu;
-heroEl('heroClose').onclick=()=>{heroEl('heroMode').classList.remove('active');closeMenu()};
-heroEl('classicModeBtn').onclick=()=>{heroEl('heroMode').classList.remove('active');closeMenu()};
-heroEl('heroModeBtn').onclick=()=>{heroLoad();heroStart();heroEl('heroMode').classList.add('active');closeMenu()};
+function enterHeroMode(){heroLoad();heroStart();heroEl('heroMode').classList.add('active');heroEl('hero3dViewport').appendChild(canvas);if(boardGroup)boardGroup.visible=false;if(pieceGroup)pieceGroup.visible=false;if(hero3DGroup)hero3DGroup.visible=true;closeMenu();requestAnimationFrame(resize)}
+function exitHeroMode(){heroEl('heroMode').classList.remove('active');stage.appendChild(canvas);if(boardGroup)boardGroup.visible=true;if(pieceGroup)pieceGroup.visible=true;if(hero3DGroup)hero3DGroup.visible=false;requestAnimationFrame(resize)}
+heroEl('heroClose').onclick=exitHeroMode;
+heroEl('classicModeBtn').onclick=exitHeroMode;
+heroEl('heroModeBtn').onclick=enterHeroMode;
 heroEl('onlineModeBtn').onclick=()=>{toast('بازی آنلاین در حال توسعه است؛ حالت آفلاین همچنان فعال می‌ماند.');closeMenu()};
 heroLoad();
 
 const game=new Chess(); let scene,camera,renderer,controls,boardGroup,pieceGroup,fxGroup;
-let selected=null, legal=[], squares=new Map(), pieceMeshes=new Map(), flipped=false, soundOn=true, musicOn=false, audioCtx=null, musicTimer=null, anims=[];
+let selected=null, legal=[], squares=new Map(), pieceMeshes=new Map(), flipped=false, soundOn=true, musicOn=false, audioCtx=null, musicTimer=null, anims=[];let hero3DGroup=null,hero3DSquares=[];
 let aiEnabled=false, aiThinking=false, slowMo=false, victoryShown=false, cameraShake=0, arenaLights=[];
 const files='abcdefgh';
 const $=id=>document.getElementById(id);
@@ -264,6 +265,23 @@ function makePiece(type,color){
  if(type==='k'){addMesh(g,new THREE.CylinderGeometry(.14,.2,.62,20),base,0,.9,0);addMesh(g,new THREE.TorusGeometry(.23,.045,10,24),accent,0,1.25,0);addMesh(g,new THREE.BoxGeometry(.09,.43,.09),accent,0,1.55,0);addMesh(g,new THREE.BoxGeometry(.3,.09,.09),accent,0,1.59,0)}
  return g;
 }
+function buildHero3D(){
+ if(!hero3DGroup)return;
+ const floor=addMesh(hero3DGroup,new THREE.BoxGeometry(9.2,.35,9.2),dark,0,-.28,0);
+ addMesh(hero3DGroup,new THREE.BoxGeometry(9,.12,9),gold,0,-.06,0);
+ for(let r=0;r<8;r++)for(let c=0;c<8;c++){const tile=addMesh(hero3DGroup,new THREE.BoxGeometry(.98,.1,.98),((r+c)%2===0)?mat('#c4ad83',.28,.48):mat('#26364b',.58,.3),c-3.5,.04,r-3.5);tile.userData.heroIndex=r*8+c;hero3DSquares.push(tile)}
+ for(const x of [-4.08,4.08]){addMesh(hero3DGroup,new THREE.BoxGeometry(8.35,.17,.13),gold,0,.03,x);addMesh(hero3DGroup,new THREE.BoxGeometry(.13,.17,8.35),gold,x,.03,0)}
+ const glow=new THREE.PointLight('#5c9dff',22,18);glow.position.set(0,5,-2);hero3DGroup.add(glow);
+}
+function syncHero3D(){
+ if(!hero3DGroup)return;
+ for(const child of [...hero3DGroup.children]){if(child.userData?.heroPiece)hero3DGroup.remove(child)}
+ const map={pawn:'p',guard:'r',mage:'q',golem:'r',dragon:'n',ranger:'b',assassin:'n',phoenix:'q',knight:'n',titan:'k'};
+ for(let i=0;i<64;i++){const p=hero.board[i];if(!p)continue;const row=i>>3,col=i&7,mesh=makePiece(map[p.type]||'p',p.side);mesh.position.set(col-3.5,.1,row-3.5);mesh.scale.setScalar(p.type==='titan'?1.3:p.type==='dragon'||p.type==='phoenix'?1.12:1);mesh.userData.heroPiece=true;hero3DGroup.add(mesh);
+  const hpRatio=Math.max(0,p.hp/heroCatalog[p.type].hp),bar=new THREE.Mesh(new THREE.BoxGeometry(.48,.055,.07),new THREE.MeshBasicMaterial({color:p.side==='w'?0x51d9ff:0xff5368}));bar.position.set(col-3.5,2.0,row-3.5);bar.scale.x=hpRatio;bar.userData.heroPiece=true;hero3DGroup.add(bar);
+ }
+ for(const tile of hero3DSquares){const i=tile.userData.heroIndex,selected=hero.selected===i,legal=hero.moves.includes(i);tile.material.emissive.setHex(selected?0xd5a33e:legal?0x28aeb0:0x000000);tile.material.emissiveIntensity=selected?.7:legal?.42:0}
+}
 function rebuildPieces(){
  for(const o of pieceMeshes.values())pieceGroup.remove(o);pieceMeshes.clear();
  const b=game.board();for(let r=0;r<8;r++)for(let f=0;f<8;f++){const p=b[r][f];if(!p)continue;const sq=files[f]+(8-r),o=makePiece(p.type,p.color),v=pos(sq,.1);o.position.copy(v);o.userData={square:sq,type:p.type,color:p.color};pieceGroup.add(o);pieceMeshes.set(sq,o)}
@@ -298,11 +316,11 @@ async function initScene(){
  const rim=new THREE.PointLight('#4b9dff',55,22,1.5);rim.position.set(4,5,-4);scene.add(rim);arenaLights.push(rim);const red=new THREE.PointLight('#e65b70',38,19,1.5);red.position.set(-4,4,4);scene.add(red);arenaLights.push(red);const fill=new THREE.DirectionalLight('#a9d8ff',1.25);fill.position.set(6,7,5);scene.add(fill);arenaLights.push(fill);
  // gothic pillars and arch-like silhouettes
  for(let i=0;i<8;i++){const x=i%4*3.4-5.1,z=i<4?-6.1:6.1;addMesh(scene,new THREE.CylinderGeometry(.22,.32,7,8),dark,x,3.2,z);addMesh(scene,new THREE.ConeGeometry(.42,.9,8),gold,x,7.15,z)}
- boardGroup=new THREE.Group();pieceGroup=new THREE.Group();fxGroup=new THREE.Group();scene.add(boardGroup,pieceGroup,fxGroup);buildBoard();rebuildPieces();
+ boardGroup=new THREE.Group();pieceGroup=new THREE.Group();fxGroup=new THREE.Group();hero3DGroup=new THREE.Group();scene.add(boardGroup,pieceGroup,fxGroup,hero3DGroup);buildBoard();rebuildPieces();buildHero3D();hero3DGroup.visible=false;
  window.addEventListener('resize',resize);resize();renderer.setAnimationLoop(animate);
  $('engine').textContent=engineName;
 }
-function resize(){const w=stage.clientWidth,h=stage.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
+function resize(){const host=canvas.parentElement||stage,w=host.clientWidth||stage.clientWidth,h=host.clientHeight||stage.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
 let shakePhase=0;
 function animate(t){
  controls.update();
@@ -441,7 +459,7 @@ selected=null;legal=[];syncHighlights();updateUI();if(game.isCheckmate())victory
 }
 function updateUI(){const turn=game.turn()==='w'?'سفید':'سیاه';$('turn').textContent='نوبت '+turn;let s=game.isCheckmate()?'کیش و مات! '+(game.turn()==='w'?'سیاه':'سفید')+' برنده شد.':game.isDraw()?'بازی مساوی شد.':game.isCheck()?'کیش! شاه در خطر است.':'نوبت '+turn+' است.';$('status').textContent=s;$('history').textContent=game.history().length?game.history().map((m,i)=>i%2===0?`${Math.floor(i/2)+1}. ${m}`:`${m}`).join('  '):'—';$('history').scrollTop=$('history').scrollHeight}
 function pointerSquare(ev){const rect=canvas.getBoundingClientRect(),ndc=new THREE.Vector2((ev.clientX-rect.left)/rect.width*2-1,-((ev.clientY-rect.top)/rect.height)*2+1),ray=new THREE.Raycaster();ray.setFromCamera(ndc,camera);const hits=ray.intersectObjects([...squares.values()],false);return hits.length?hits[0].object.userData.square:null}
-canvas.addEventListener('pointerdown',ev=>{const sq=pointerSquare(ev);if(sq)selectSquare(sq)});
+canvas.addEventListener('pointerdown',ev=>{if(heroEl('heroMode').classList.contains('active')){const rect=canvas.getBoundingClientRect(),ndc=new THREE.Vector2((ev.clientX-rect.left)/rect.width*2-1,-((ev.clientY-rect.top)/rect.height)*2+1),ray=new THREE.Raycaster();ray.setFromCamera(ndc,camera);const hit=ray.intersectObjects(hero3DSquares,false)[0];if(hit&&Number.isInteger(hit.object.userData.heroIndex))heroClick(hit.object.userData.heroIndex);return}const sq=pointerSquare(ev);if(sq)selectSquare(sq)});
 $('new').onclick=()=>{game.reset();selected=null;legal=[];anims=[];victoryShown=false;slowMo=false;aiThinking=false;rebuildPieces();syncHighlights();updateUI();toast('بازی جدید آغاز شد')};
 $('undo').onclick=()=>{const m=game.undo();if(m){selected=null;legal=[];anims=[];victoryShown=false;slowMo=false;rebuildPieces();syncHighlights();updateUI()}};
 $('flip').onclick=()=>{flipped=!flipped;for(const [sq,m] of squares){const v=pos(sq,.04);m.position.x=v.x;m.position.z=v.z}for(const [sq,o] of pieceMeshes){const v=pos(sq,.1);o.position.x=v.x;o.position.z=v.z}camera.position.set(0,10,flipped?-11:11);controls.target.set(0,.1,0);controls.update();syncHighlights()};
