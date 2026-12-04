@@ -241,13 +241,26 @@ function syncHighlights(){for(const [sq,m] of squares){m.material.emissive.setHe
 async function initScene(){
  scene=new THREE.Scene();scene.background=new THREE.Color('#090d18');scene.fog=new THREE.Fog('#090d18',15,32);
  camera=new THREE.PerspectiveCamera(42,1,.1,100);camera.position.set(0,10,11);
- // Use WebGL as the reliable default on Android/WebView and desktop browsers.
- // WebGPU startup can hang on some tablet drivers; it is deliberately not awaited here.
- const engineName='WebGL · پایدار';
- renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
- renderer.setPixelRatio(Math.min(devicePixelRatio,2));
- if(renderer.shadowMap){renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap}
- renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+ // Prefer WebGPU for its modern rendering pipeline; fall back safely to WebGL.
+ let engineName='WebGL · حالت سازگار';
+ try{
+   const {WebGPURenderer}=await import('three/webgpu');
+   const gpuRenderer=new WebGPURenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
+   gpuRenderer.setPixelRatio(Math.min(devicePixelRatio,2));
+   gpuRenderer.toneMapping=THREE.ACESFilmicToneMapping;gpuRenderer.toneMappingExposure=1.15;
+   await Promise.race([
+     gpuRenderer.init(),
+     new Promise((_,reject)=>setTimeout(()=>reject(new Error('WebGPU initialization timeout')),8000))
+   ]);
+   renderer=gpuRenderer;engineName='WebGPU · گرافیک پیشرفته';
+ }catch(gpuError){
+   console.warn('WebGPU unavailable; switching to WebGL:',gpuError);
+   try{renderer?.dispose?.()}catch(e){}
+   renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
+   renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+   if(renderer.shadowMap){renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap}
+   renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+ }
  controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.target.set(0,.1,0);controls.minDistance=7;controls.maxDistance=19;controls.maxPolarAngle=Math.PI*.48;
  const hemi=new THREE.HemisphereLight('#a9c7ef','#21172b',2.1);scene.add(hemi);arenaLights.push(hemi);const key=new THREE.DirectionalLight('#ffe3b0',3.3);key.position.set(-5,10,6);key.castShadow=true;key.shadow.mapSize.set(2048,2048);scene.add(key);arenaLights.push(key);
  const rim=new THREE.PointLight('#4b9dff',38,18);rim.position.set(4,4,-4);scene.add(rim);arenaLights.push(rim);const red=new THREE.PointLight('#e65b70',24,15);red.position.set(-4,3,4);scene.add(red);arenaLights.push(red);
@@ -263,7 +276,7 @@ function animate(t){
  controls.update();
  for(let i=anims.length-1;i>=0;i--){const a=anims[i],u=Math.min(1,((t-a.start)*(slowMo?.34:1))/a.duration);a.update(u);if(u>=1){a.done?.();anims.splice(i,1)}}
  if(cameraShake>0){shakePhase+=.8;camera.position.x+=Math.sin(shakePhase)*cameraShake*.012;camera.position.y+=Math.cos(shakePhase*1.7)*cameraShake*.008;cameraShake=Math.max(0,cameraShake-.018)}
- renderer.render(scene,camera);
+ if(renderer.isWebGPURenderer)renderer.renderAsync(scene,camera);else renderer.render(scene,camera);
 }
 function burst(square,color){const center=pos(square,.45),group=new THREE.Group();fxGroup.add(group);const c=color==='w'?0x70dfff:0xff7080;for(let i=0;i<26;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.035+Math.random()*.04,8,8),new THREE.MeshBasicMaterial({color:c,transparent:true}));m.position.set(0,0,0);group.add(m);const dir=new THREE.Vector3(Math.random()-.5,Math.random()*.9,Math.random()-.5).normalize();const end=dir.multiplyScalar(1+Math.random()*1.3);const start=performance.now();anims.push({start,duration:650,update:u=>{m.position.copy(end).multiplyScalar(u);m.material.opacity=1-u},done:()=>{}})}group.position.copy(center);setTimeout(()=>fxGroup.remove(group),800)}
 function attackBeam(from,to,color){const a=pos(from,.8),b=pos(to,.8),mid=a.clone().add(b).multiplyScalar(.5);mid.y+=.55;const curve=new THREE.QuadraticBezierCurve3(a,mid,b),pts=curve.getPoints(32),geo=new THREE.BufferGeometry().setFromPoints(pts),line=new THREE.Line(geo,new THREE.LineBasicMaterial({color:color==='w'?0x70dfff:0xff687c,transparent:true,opacity:.95}));fxGroup.add(line);const start=performance.now();anims.push({start,duration:420,update:u=>{line.material.opacity=1-u},done:()=>fxGroup.remove(line)})}
@@ -410,7 +423,7 @@ $('save').onclick=saveGame;$('load').onclick=loadGame;
 $('quality').onchange=e=>{renderer.setPixelRatio(Math.min(devicePixelRatio*Number(e.target.value),2.5));renderer.setSize(stage.clientWidth,stage.clientHeight,false)};
 initScene().then(()=>{
  setArena('gothic');updateUI();
- $('engine').textContent='آماده';
+ $('engine').textContent=renderer.isWebGPURenderer?'WebGPU فعال':'WebGL · حالت سازگار';
  $('bootStatus').textContent='همه‌چیز آماده است؛ وارد میدان نبرد شو.';
  $('startGame').disabled=false;$('startGame').textContent='شروع بازی';
  $('startGame').onclick=()=>{$('intro').classList.add('hidden');};
