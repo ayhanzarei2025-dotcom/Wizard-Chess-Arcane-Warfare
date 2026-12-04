@@ -9,6 +9,10 @@ A Persian-first 3D fantasy chess game with a separate Hero Arena mode.
 - Four arenas, sound effects, music controls, AI difficulty levels and save/load.
 - Hero Arena progression with coins, purchasable units and custom movement rules.
 - Mobile-friendly layout.
+- Separate in-game navigation for Classic Chess and Hero Arena.
+- No Google Fonts or other remote font request; the interface uses local system font fallbacks.
+- Offline-first design: the Android package contains the game and its bundled runtime libraries.
+- Optional online multiplayer is planned separately; the Online button is currently an honest development placeholder and does not claim to connect yet.
 
 ## Run locally
 Requires Node.js 20 or newer.
@@ -29,7 +33,7 @@ The GitHub Actions workflow **Build Android APK** runs on pushes to `main` and c
 
 To download it: open **Actions → Build Android APK → latest successful run → Artifacts**.
 
-The generated APK is a debug build, not a Play Store-signed release. The game source currently references Google Fonts over the network; gameplay libraries are bundled locally.
+The generated APK is a debug build, not a Play Store-signed release. Classic Chess and Hero Arena are designed to run from the installed package without an internet connection. Online matches will require a separately deployed WebSocket service; see [ONLINE_ARCHITECTURE.md](ONLINE_ARCHITECTURE.md).
 
 ## Open-source inspirations
 Potential upstream projects are evaluated separately before code is reused. Keep their licenses and attribution with any adopted code. No third-party game source has been copied into this repository at this stage.
