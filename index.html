@@ -4,11 +4,11 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>WIZARD CHESS — ARCANE WARFARE</title>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap');
 :root{--gold:#e4bd70;--cyan:#6bd9f4;--red:#f07878;--panel:rgba(12,17,31,.88)}
 *{box-sizing:border-box}body{margin:0;background:#080b14;color:#f5ead2;font-family:Vazirmatn,system-ui;overflow:hidden}
 #app{height:100dvh;display:grid;grid-template-rows:auto 1fr auto;background:radial-gradient(ellipse at 50% 25%,#20263a 0,#0a0e19 60%,#05070d 100%)}
 header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:linear-gradient(90deg,rgba(8,12,22,.95),rgba(26,23,37,.9));border-bottom:1px solid #80683c66;z-index:2}
+.mode-nav{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.mode-nav button{padding:7px 10px;font-size:12px}.mode-nav .online-btn{border-color:#5d83a5;color:#b8e4ff}
 h1{font-size:clamp(14px,2.4vw,22px);margin:0;color:var(--gold);letter-spacing:1px} .sub{font-size:11px;color:#aab2c5}
 main{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:12px;padding:12px}
 #stage{position:relative;min-height:0;border:1px solid #9a7b48;border-radius:14px;overflow:hidden;background:radial-gradient(ellipse,#22283a,#080b14 70%);box-shadow:0 12px 50px #000b}
@@ -26,7 +26,7 @@ button:hover{border-color:#f0d18a;filter:brightness(1.15)}button:disabled{opacit
 footer{border-top:1px solid #80683c66;border-bottom:0;font-size:11px;color:#aab2c5}
 #toast{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);background:#111a2beF;border:1px solid var(--gold);padding:8px 14px;border-radius:20px;opacity:0;transition:.25s;pointer-events:none;white-space:nowrap;font-size:12px}
 .feature-row{display:flex;gap:6px;align-items:center;margin-top:6px}.feature-row select{min-width:0;flex:1;padding:7px;font-size:12px}.feature-row button{font-size:12px;padding:7px}.setting-label{font-size:11px;color:#aab4c6;margin-top:5px}
-@media(max-width:760px){main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;padding:7px;gap:7px}#side{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:8px;max-height:31vh}#side .full{grid-column:1/-1}#history{max-height:70px}header{padding:8px 11px}.sub{display:none}footer{padding:6px 10px}}
+@media(max-width:760px){header{flex-wrap:wrap}.mode-nav{order:3;width:100%;justify-content:center}.mode-nav button{flex:1}main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;padding:7px;gap:7px}#side{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:8px;max-height:31vh}#side .full{grid-column:1/-1}#history{max-height:70px}header{padding:8px 11px}.sub{display:none}footer{padding:6px 10px}}
 
 #heroMode{display:none;position:fixed;inset:0;z-index:20;background:radial-gradient(ellipse at 50% 20%,#26304a,#070a12 72%);overflow:auto;padding:14px;color:#f5ead2}
 #heroMode.active{display:block}
@@ -50,7 +50,7 @@ footer{border-top:1px solid #80683c66;border-bottom:0;font-size:11px;color:#aab2
 </head>
 <body>
 <div id="app">
-<header><div><h1>WIZARD CHESS</h1><div class="sub">ARCANE WARFARE · شطرنج جادویی سه‌بعدی</div></div><div class="pill" id="turn">نوبت سفید</div></header>
+<header><div><h1>WIZARD CHESS</h1><div class="sub">ARCANE WARFARE · شطرنج جادویی سه‌بعدی</div></div><nav class="mode-nav" aria-label="حالت‌های بازی"><button id="classicModeBtn">شطرنج کلاسیک</button><button id="heroModeBtn">نبرد قهرمانان</button><button id="onlineModeBtn" class="online-btn">بازی آنلاین</button></nav><div class="pill" id="turn">نوبت سفید</div></header>
 <main><section id="stage"><canvas id="view"></canvas><div id="overlay"><span class="pill">3D ARENA</span><span class="pill" id="engine">در حال راه‌اندازی…</span></div><div id="toast"></div></section>
 <aside id="side">
 <div class="full"><h2>وضعیت نبرد</h2><div id="status">برای شروع، یک مهره را انتخاب کنید.</div></div>
@@ -158,8 +158,9 @@ function heroFinish(win){hero.over=true;hero.won=win;heroEl('heroNext').disabled
 heroEl('heroNext').onclick=()=>{if(!hero.won)return;hero.round++;heroSave();heroStart()};
 heroEl('heroReset').onclick=()=>{if(confirm('تمام پیشرفت حالت قهرمانان پاک شود؟')){hero.coins=0;hero.round=1;hero.owned=['pawn'];hero.unit='pawn';heroSave();heroStart()}};
 heroEl('heroClose').onclick=()=>heroEl('heroMode').classList.remove('active');
-$('new').insertAdjacentHTML('afterend','<button id="heroOpen">نبرد قهرمانان</button>');
-heroEl('heroOpen').onclick=()=>{heroLoad();heroStart();heroEl('heroMode').classList.add('active')};
+heroEl('classicModeBtn').onclick=()=>heroEl('heroMode').classList.remove('active');
+heroEl('heroModeBtn').onclick=()=>{heroLoad();heroStart();heroEl('heroMode').classList.add('active')};
+heroEl('onlineModeBtn').onclick=()=>toast('بازی آنلاین در حال توسعه است؛ حالت آفلاین همچنان فعال می‌ماند.');
 heroLoad();
 
 const game=new Chess(); let scene,camera,renderer,controls,boardGroup,pieceGroup,fxGroup;
