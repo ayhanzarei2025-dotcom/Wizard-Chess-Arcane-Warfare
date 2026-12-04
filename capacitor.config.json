@@ -1,0 +1,8 @@
+{
+  "appId": "com.arcane.wizardchess",
+  "appName": "Wizard Chess",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}
