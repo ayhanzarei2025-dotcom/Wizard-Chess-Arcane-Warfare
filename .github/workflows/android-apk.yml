@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'index.html'
+      - 'public/icon.svg'
+      - 'scripts/**'
       - 'package.json'
       - 'package-lock.json'
       - 'vite.config.js'
@@ -37,6 +39,8 @@ jobs:
         run: npx cap add android
       - name: Sync Capacitor
         run: npx cap sync android
+      - name: Generate chess pawn launcher icons
+        run: node scripts/generate-android-icons.js
       - name: Build debug APK
         working-directory: android
         run: ./gradlew assembleDebug
